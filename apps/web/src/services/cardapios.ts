@@ -96,6 +96,7 @@ export async function montarCardapio(id: number, aluno_id: number | null) {
           perfil,
           { id: item.preparacao_id, nome: item.preparacao.nome },
           prep.alergenos.map((a) => ({ categoria: a.categoria, nome: a.nome })),
+          prep.nao_conferidos,
         ),
       }),
     };

@@ -203,6 +203,7 @@ export async function resumirPreparacoes(ids: number[]) {
           ...resumo(prep),
           nutrientes_porcao: comporPreparacao(itens, prep.porcao_g).porcao,
           alergenos: alergenosDe(prep, convertidos, nomes),
+          nao_conferidos: marcacaoNaoConferida(prep),
           carga_glicemica: { rotulo: cg.rotulo, carboidrato_disponivel_g: cg.carboidrato_disponivel_g, rytz: cg.rytz, fao: cg.fao },
         },
       ];

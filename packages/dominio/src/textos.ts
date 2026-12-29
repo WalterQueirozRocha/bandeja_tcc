@@ -7,6 +7,11 @@ export const textos = {
   doencaCeliaca: () => "DOENÇA CELÍACA DECLARADA: glúten. Venda bloqueada.",
   bloqueioResponsavel: (preparacao: string) => `BLOQUEIO SOLICITADO PELO RESPONSÁVEL: ${preparacao}. Venda bloqueada.`,
   acompanhamento: (categoria: string) => `RESTRIÇÃO DECLARADA: ${categoria}. Confirme com o aluno.`,
+  // Marcação de alergênicos ainda sem conferência em dupla: para alergia ou doença celíaca, o item não sai como compatível.
+  marcacaoNaoConferida: (ingredientes: string[]) => {
+    const nomes = ingredientes.length > 3 ? `${ingredientes.slice(0, 3).join(", ")} e mais ${ingredientes.length - 3}` : ingredientes.join(", ");
+    return `MARCAÇÃO NÃO CONFERIDA: ${nomes}. Confira os ingredientes com o aluno antes de vender.`;
+  },
   notificacao: (nome: string, n: number, categoria: string, limite: number) =>
     `${nome} consumiu ${n} itens com ${categoria} nesta semana. Limite definido: ${limite}.`,
   // D2: notificações na plataforma. As do operador e da coordenação não levam dado de saúde (RNF04, §4.8).

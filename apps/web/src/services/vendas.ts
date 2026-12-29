@@ -39,6 +39,7 @@ export async function registrarVenda(operador_id: number, dados: VendaEntrada) {
       perfil,
       { id: item.preparacao_id, nome: item.preparacao.nome },
       prep.alergenos.map((a) => ({ categoria: a.categoria, nome: a.nome })),
+      prep.nao_conferidos,
     );
     return {
       item_cardapio_id: id,
@@ -53,7 +54,8 @@ export async function registrarVenda(operador_id: number, dados: VendaEntrada) {
         cg: prep.carga_glicemica.rytz?.cg ?? null,
         // FC-01: sem carboidrato disponível a CG é 0, e não "não calculável" (não tira a refeição do cálculo).
         cg_fao: prep.carga_glicemica.fao?.cg ?? (prep.carga_glicemica.carboidrato_disponivel_g === 0 ? 0 : null),
-        categorias_atencao: alertas.filter((a) => a.resultado === "ATENCAO").map((a) => a.categoria!),
+        // O aviso de marcação não conferida não tem categoria e não entra na contagem.
+        categorias_atencao: alertas.flatMap((a) => (a.resultado === "ATENCAO" && a.categoria !== null ? [a.categoria] : [])),
       },
     };
   });

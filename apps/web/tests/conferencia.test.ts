@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@bandeja/dados";
 import { conferenciaProvisoria, conferenteProvisorio, situacaoMarcacao } from "@/lib/conferencia";
 import { substituicaoMarcadores, valorIg } from "@/lib/validacao";
-import { calcularAlergenos, salvarPreparacao } from "@/services/preparacoes";
+import { avaliar } from "@bandeja/dominio";
+import { calcularAlergenos, resumirPreparacoes, salvarPreparacao } from "@/services/preparacoes";
 
 // Conferentes provisórios ("PENDENTE 1/2") das planilhas: o dado aparece como "não conferido", nunca como conferido.
 describe("conferência provisória", () => {
@@ -68,6 +69,15 @@ describe("ficha com marcação não conferida", () => {
 
   it("a ficha continua aceitando o alimento, mas lista o que não foi conferido", async () => {
     expect((await calcularAlergenos(prepId)).nao_conferidos).toEqual(["Arroz, tipo 1, cru"]);
+  });
+
+  it("no cardápio e na venda, aluno com alergia recebe ATENCAO, e não COMPATIVEL", async () => {
+    const prep = (await resumirPreparacoes([prepId])).get(prepId)!;
+    expect(prep.nao_conferidos).toEqual(["Arroz, tipo 1, cru"]);
+    const alergia = { restricoes: [{ categoria: "OVOS", tipo: "ALERGIA" as const }], bloqueios: [] };
+    const r = avaliar(alergia, { id: prepId, nome: NOME }, prep.alergenos, prep.nao_conferidos);
+    expect(r.resultado).toBe("ATENCAO");
+    expect(r.alertas[0]!.texto).toContain("MARCAÇÃO NÃO CONFERIDA");
   });
 
   it("depois da conferência real, a lista fica vazia", async () => {

@@ -62,6 +62,52 @@ describe("avaliar", () => {
     const r = avaliar({ restricoes: [{ categoria: "OVOS", tipo: "ALERGIA" }], bloqueios: [] }, coxinha, []);
     expect(r.resultado).toBe("COMPATIVEL");
   });
+
+  describe("marcação não conferida", () => {
+    const alergiaOvo = { restricoes: [{ categoria: "OVOS", tipo: "ALERGIA" as const }], bloqueios: [] };
+
+    it("alergia + ingrediente não conferido, sem a categoria → ATENCAO, sem categoria", () => {
+      const r = avaliar(alergiaOvo, coxinha, [], ["Farinha de trigo"]);
+      expect(r).toEqual({
+        resultado: "ATENCAO",
+        alertas: [
+          {
+            resultado: "ATENCAO",
+            categoria: null,
+            texto: "MARCAÇÃO NÃO CONFERIDA: Farinha de trigo. Confira os ingredientes com o aluno antes de vender.",
+          },
+        ],
+      });
+    });
+
+    it("doença celíaca + ingrediente não conferido → ATENCAO", () => {
+      const r = avaliar({ restricoes: [{ categoria: "GLUTEN", tipo: "DOENCA_CELIACA" }], bloqueios: [] }, coxinha, [], ["Arroz"]);
+      expect(r.resultado).toBe("ATENCAO");
+    });
+
+    it("item já bloqueado não recebe o aviso a mais", () => {
+      const r = avaliar(alergiaOvo, coxinha, [{ categoria: "OVOS", nome: "Ovos" }], ["Ovo"]);
+      expect(r.resultado).toBe("BLOQUEADO");
+      expect(r.alertas).toHaveLength(1);
+    });
+
+    it("só acompanhamento ou sem restrição: nada muda", () => {
+      expect(avaliar({ restricoes: [{ categoria: "LACTOSE", tipo: "INTOLERANCIA" }], bloqueios: [] }, coxinha, [], ["Arroz"]).resultado).toBe(
+        "COMPATIVEL",
+      );
+      expect(avaliar(semRestricao, coxinha, [], ["Arroz"]).resultado).toBe("COMPATIVEL");
+    });
+
+    it("tudo conferido: continua COMPATIVEL", () => {
+      expect(avaliar(alergiaOvo, coxinha, [], []).resultado).toBe("COMPATIVEL");
+    });
+
+    it("mais de três ingredientes: o texto resume", () => {
+      expect(textos.marcacaoNaoConferida(["A", "B", "C", "D", "E"])).toBe(
+        "MARCAÇÃO NÃO CONFERIDA: A, B, C e mais 2. Confira os ingredientes com o aluno antes de vender.",
+      );
+    });
+  });
 });
 
 describe("textos fixos (doc §4.9)", () => {
