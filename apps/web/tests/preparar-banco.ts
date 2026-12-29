@@ -15,7 +15,7 @@ export default async function prepararBanco() {
   // D6: a ficha técnica recusa alimento da TACO não conferido. No banco de teste, todos ficam conferidos;
   // os testes da recusa tiram a conferência do alimento que usam.
   await prisma.ingrediente.updateMany({
-    where: { origem: "TACO", marcacao_conferida_em: null },
+    where: { origem: "TACO" },
     data: { marcacao_conferida_por_1: "Teste A", marcacao_conferida_por_2: "Teste B", marcacao_conferida_em: new Date() },
   });
   await prisma.$disconnect();

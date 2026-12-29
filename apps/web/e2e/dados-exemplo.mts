@@ -41,9 +41,8 @@ async function limpar() {
 // O Playwright usa a função devolvida como limpeza ao final.
 export default async function criarDadosExemplo() {
   await limpar();
-  const arroz = await prisma.ingrediente.findUniqueOrThrow({ where: { codigo_taco: 4 } });
-  // D6: a ficha técnica recusa alimento da TACO sem conferência; a tela de cadastro usa um ingrediente de rótulo.
-  await prisma.ingrediente.create({
+  // Rótulo não passa por conferência (D6): os exemplos não dependem da situação da TACO no banco.
+  const polvilho = await prisma.ingrediente.create({
     data: { nome: `${PREFIXO_E2E}Polvilho de rótulo`, origem: "ROTULO", grupo_alimentar: "CEREAIS", categoria_carboidrato: "AMIDO", carboidrato_g: 85 },
   });
   const preparacao = (nome: string, cozinha: string[]) =>
@@ -52,7 +51,7 @@ export default async function criarDadosExemplo() {
         nome: PREFIXO_E2E + nome,
         porcao_g: 100,
         peso_final_calculado: 100,
-        itens: { create: [{ ingrediente_id: arroz.id, quantidade_crua_g: 100, modo_preparo: "CRU" }] },
+        itens: { create: [{ ingrediente_id: polvilho.id, quantidade_crua_g: 100, modo_preparo: "CRU" }] },
         marcadores_cozinha: { create: cozinha.map((categoria_codigo) => ({ categoria_codigo, presenca: "PODE_CONTER" as const, motivo: "e2e" })) },
       },
     });
