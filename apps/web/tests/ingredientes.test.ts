@@ -195,6 +195,29 @@ describe("PUT /api/ingredientes/[id]/marcadores", () => {
   it("inexistente → 404", async () => {
     expect((await put(tokens.operador, 999999, { marcadores: [] })).status).toBe(404);
   });
+
+  it("a troca fica no registro de alterações, com o antes, o depois, a conferência e o motivo", async () => {
+    await put(tokens.operador, arrozCozido, { marcadores: [], conferido_por_1: "Ana", conferido_por_2: "Bruno" });
+    const res = await put(tokens.operador, arrozCozido, {
+      marcadores: [{ categoria_codigo: "SOJA", presenca: "PODE_CONTER" }],
+      conferido_por_1: "Carla",
+      conferido_por_2: "Davi",
+      motivo: "Conferência em dupla",
+    });
+    expect(res.status).toBe(200);
+    const ultimo = await prisma.alteracaoIngrediente.findFirstOrThrow({ where: { ingrediente_id: arrozCozido }, orderBy: { id: "desc" } });
+    expect(ultimo).toMatchObject({ acao: "EDICAO", motivo: "Conferência em dupla" });
+    expect(ultimo.campos).toEqual([
+      { campo: "marcadores", antes: "nenhum", depois: "SOJA: pode conter" },
+      { campo: "conferencia", antes: "Ana e Bruno", depois: "Carla e Davi" },
+    ]);
+  });
+
+  it("sem motivo, grava o texto padrão", async () => {
+    await put(tokens.operador, arrozCozido, { marcadores: [], conferido_por_1: "Ana", conferido_por_2: "Bruno" });
+    const ultimo = await prisma.alteracaoIngrediente.findFirstOrThrow({ where: { ingrediente_id: arrozCozido }, orderBy: { id: "desc" } });
+    expect(ultimo.motivo).toBe("Substituição dos marcadores de alergênicos");
+  });
 });
 
 describe("GET /api/categorias", () => {

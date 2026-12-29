@@ -109,6 +109,8 @@ export const substituicaoMarcadores = z.object({
   marcadores: listaMarcadores,
   conferido_por_1: conferente.optional(),
   conferido_por_2: conferente.optional(),
+  // Registro da troca (revisão pós-banca): sem motivo, grava um texto padrão.
+  motivo: z.string().trim().min(1).max(500).optional(),
 });
 
 // M4: edição parcial, sempre com o motivo (registro de alterações, 04/11). Na TACO valem a categoria, o RDS

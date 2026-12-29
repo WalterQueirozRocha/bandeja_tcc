@@ -191,10 +191,32 @@ export async function habilitarIngrediente(id: number) {
 }
 
 // A origem segue a do ingrediente: TACO e outra tabela → MAPEAMENTO (com a conferência do conjunto), rótulo → ROTULO.
-export async function editarMarcadores(id: number, dados: SubstituicaoMarcadores) {
+export async function editarMarcadores(id: number, dados: SubstituicaoMarcadores, usuario_id: number) {
   const ingrediente = await buscarIngrediente(id);
   if (!ingrediente) throw new ErroNegocio("Ingrediente não encontrado", 404);
-  if (ingrediente.origem === "ROTULO") return substituirMarcadores(id, await prepararMarcadores(dados.marcadores, "ROTULO"));
+  const antes = textoMarcadores(ingrediente.marcadores);
+  const motivo = dados.motivo ?? "Substituição dos marcadores de alergênicos";
+  if (ingrediente.origem === "ROTULO") {
+    const novos = await prepararMarcadores(dados.marcadores, "ROTULO");
+    return substituirMarcadores(id, novos, undefined, { usuario_id, motivo, campos: [{ campo: "marcadores", antes, depois: textoMarcadores(novos) }] });
+  }
   const conferencia = exigirConferenciaDupla(dados);
-  return substituirMarcadores(id, await prepararMarcadores(dados.marcadores, "MAPEAMENTO", conferencia), conferencia);
+  const novos = await prepararMarcadores(dados.marcadores, "MAPEAMENTO", conferencia);
+  const campos: CampoAlterado[] = [
+    { campo: "marcadores", antes, depois: textoMarcadores(novos) },
+    {
+      campo: "conferencia",
+      antes: [ingrediente.marcacao_conferida_por_1, ingrediente.marcacao_conferida_por_2].filter(Boolean).join(" e ") || null,
+      depois: `${conferencia.conferido_por_1} e ${conferencia.conferido_por_2}`,
+    },
+  ];
+  return substituirMarcadores(id, novos, conferencia, { usuario_id, motivo, campos });
+}
+
+// "LEITE: contém; SOJA: pode conter", em ordem, para o registro de alterações ("nenhum" quando vazio).
+function textoMarcadores(marcadores: { categoria_codigo: string; presenca: string }[]) {
+  const linhas = marcadores
+    .map((m) => `${m.categoria_codigo}: ${m.presenca === "CONTEM" ? "contém" : "pode conter"}`)
+    .sort();
+  return linhas.length ? linhas.join("; ") : "nenhum";
 }

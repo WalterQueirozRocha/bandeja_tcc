@@ -12,7 +12,7 @@ export async function PUT(req: Request, ctx: RouteContext<"/api/ingredientes/[id
   const id = Number((await ctx.params).id);
   if (!Number.isInteger(id)) return Response.json({ erro: "Ingrediente não encontrado" }, { status: 404 });
   try {
-    return Response.json(await editarMarcadores(id, dados));
+    return Response.json(await editarMarcadores(id, dados, sessao.id));
   } catch (e) {
     return respostaDeErro(e);
   }

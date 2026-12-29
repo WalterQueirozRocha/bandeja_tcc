@@ -27,6 +27,8 @@ const CAMPOS: Record<string, string> = {
   umidade_g: "Umidade (g)",
   rds_percentual: "RDS (%)",
   fonte: "Fonte",
+  marcadores: "Marcadores",
+  conferencia: "Conferência",
 };
 
 function valorDoCampo(campo: string, valor: unknown) {

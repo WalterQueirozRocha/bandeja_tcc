@@ -132,11 +132,30 @@ export function ligarFormaCrua(id: number, forma_crua_id: number | null, modo_pr
 export type Conferencia = { conferido_por_1: string; conferido_por_2: string };
 
 // D6: na TACO, a conferência do conjunto é gravada no ingrediente junto com os marcadores.
-export async function substituirMarcadores(ingrediente_id: number, marcadores: NovoMarcador[], conferencia?: Conferencia) {
+// A troca e o seu registro (antes, depois, quem e por quê) ficam na mesma transação: não há troca sem registro.
+export async function substituirMarcadores(
+  ingrediente_id: number,
+  marcadores: NovoMarcador[],
+  conferencia?: Conferencia,
+  registro?: { usuario_id: number; campos: CampoAlterado[]; motivo: string },
+) {
   const [, , atualizados] = await prisma.$transaction([
     prisma.marcadorIngrediente.deleteMany({ where: { ingrediente_id } }),
     prisma.marcadorIngrediente.createMany({ data: marcadores.map((m) => ({ ...m, ingrediente_id })) }),
     prisma.marcadorIngrediente.findMany({ where: { ingrediente_id } }),
+    ...(registro
+      ? [
+          prisma.alteracaoIngrediente.create({
+            data: {
+              ingrediente_id,
+              usuario_id: registro.usuario_id,
+              acao: "EDICAO" as const,
+              campos: registro.campos as Prisma.InputJsonValue,
+              motivo: registro.motivo,
+            },
+          }),
+        ]
+      : []),
     ...(conferencia
       ? [
           prisma.ingrediente.update({
